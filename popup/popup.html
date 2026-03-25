@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hegemon Guide</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">Hegemon</h1>
+    <p class="subtitle">Record & replay interactive guides</p>
+
+    <!-- Recording controls -->
+    <div id="record-section">
+      <button id="btn-record" class="btn btn-primary">
+        <span class="rec-icon"></span>
+        Start Recording
+      </button>
+      <div id="recording-status" class="status hidden">
+        <span class="rec-dot"></span>
+        <span id="step-count">0</span> steps recorded
+      </div>
+    </div>
+
+    <!-- Save dialog (shown after stopping) -->
+    <div id="save-section" class="hidden">
+      <div class="save-dialog">
+        <label for="guide-name">Name this guide:</label>
+        <input type="text" id="guide-name" placeholder="e.g. Disable YouTube notifications" autofocus>
+        <div class="save-actions">
+          <button id="btn-save" class="btn btn-primary btn-sm">Save Guide</button>
+          <button id="btn-discard" class="btn btn-ghost btn-sm">Discard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guide list -->
+    <div id="guides-section">
+      <div class="section-header">Saved Guides</div>
+      <div id="guides-list" class="guides-list">
+        <p class="empty-state">No guides yet. Start recording!</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
