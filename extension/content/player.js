@@ -187,7 +187,32 @@
       els.forEach((el) => addCandidate(el, 3));
     }
 
-    // Strategy 6: text content match
+    // Strategy 6: placeholder match (for inputs/textareas without text)
+    if (elementMeta.placeholder) {
+      const els = document.querySelectorAll(
+        `[placeholder="${CSS.escape(elementMeta.placeholder)}"]`
+      );
+      els.forEach((el) => addCandidate(el, 16));
+    }
+
+    // Strategy 7: name attribute match (for form elements)
+    if (elementMeta.name) {
+      const els = document.querySelectorAll(
+        `[name="${CSS.escape(elementMeta.name)}"]`
+      );
+      els.forEach((el) => addCandidate(el, 14));
+    }
+
+    // Strategy 8: type + tagName match (for inputs like radio, checkbox)
+    if (elementMeta.type && elementMeta.tagName) {
+      const selector = `${elementMeta.tagName}[type="${CSS.escape(elementMeta.type)}"]`;
+      try {
+        const els = document.querySelectorAll(selector);
+        els.forEach((el) => addCandidate(el, 3));
+      } catch {}
+    }
+
+    // Strategy 9: text content match
     if (elementMeta.textContent) {
       const targetText = elementMeta.textContent.trim();
       const tags = elementMeta.tagName
@@ -531,11 +556,42 @@
     }
   });
 
+  // ── Bridge: allow the page to trigger extension actions via postMessage ──
+  // Used by automated tests and external integrations.
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || !e.data?.type?.startsWith("HEGEMON_")) return;
+    const { type, ...payload } = e.data;
+    if (type === "HEGEMON_START_PLAYBACK") {
+      chrome.runtime.sendMessage(
+        { type: "START_PLAYBACK", guideId: payload.guideId },
+        (response) => {
+          window.postMessage({ type: "HEGEMON_PLAYBACK_STARTED", ...response }, "*");
+        }
+      );
+    } else if (type === "HEGEMON_GET_GUIDES") {
+      chrome.runtime.sendMessage({ type: "GET_GUIDES" }, (response) => {
+        window.postMessage({ type: "HEGEMON_GUIDES", ...response }, "*");
+      });
+    }
+  });
+
   // ── On page load, check if we are mid-playback ──
+  // Only auto-show if the current step is for this page.
+  // The webNavigation.onCompleted handler in the service worker handles
+  // cross-page advancement and will send PLAYER_SHOW_STEP separately.
   chrome.runtime.sendMessage({ type: "GET_PLAYBACK_STATE" }, (response) => {
     if (chrome.runtime.lastError) return;
-    if (response && response.playing) {
-      showStep(response.step, response.stepIndex, response.totalSteps);
+    if (response && response.playing && response.step) {
+      try {
+        const stepPath = new URL(response.step.url).pathname;
+        const currentPath = window.location.pathname;
+        if (stepPath === currentPath) {
+          showStep(response.step, response.stepIndex, response.totalSteps);
+        }
+        // else: let webNavigation.onCompleted handle it after auto-advancing
+      } catch {
+        showStep(response.step, response.stepIndex, response.totalSteps);
+      }
     }
   });
 })();

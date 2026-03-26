@@ -1,0 +1,8 @@
+node_modules/
+test-app/node_modules/
+test-app/.next/
+tests/screenshots/*.png
+tests/.tmp-profile-*
+test-results/
+playwright-report/
+.agents/

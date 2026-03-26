@@ -146,51 +146,47 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "STEP_COMPLETED": {
       if (!playing || !playbackState) return;
+      // Use the tab that sent the message — not the "active" tab,
+      // which could be a different tab entirely.
+      const senderTabId = sender.tab?.id;
       playbackState.stepIndex++;
       if (playbackState.stepIndex >= playbackState.steps.length) {
         // Guide complete
         playing = false;
-        chrome.tabs.query(
-          { active: true, currentWindow: true },
-          async (tabs) => {
-            if (tabs[0]) {
-              await ensureContentScripts(tabs[0].id);
-              chrome.tabs.sendMessage(tabs[0].id, {
-                type: "PLAYER_COMPLETE",
-              });
-            }
-          }
-        );
+        if (senderTabId) {
+          ensureContentScripts(senderTabId).then(() => {
+            chrome.tabs.sendMessage(senderTabId, {
+              type: "PLAYER_COMPLETE",
+            });
+          });
+        }
         playbackState = null;
         sendResponse({ ok: true, complete: true });
         return;
       }
 
       const nextStep = playbackState.steps[playbackState.stepIndex];
-      chrome.tabs.query(
-        { active: true, currentWindow: true },
-        async (tabs) => {
-          if (tabs[0]) {
-            const currentUrl = tabs[0].url;
-            // If URL differs, navigate
-            if (
-              nextStep.url &&
-              new URL(currentUrl).pathname !== new URL(nextStep.url).pathname
-            ) {
-              // Wait for navigation triggered by the user's click
-              // The content script on the new page will request the step
-            } else {
-              await ensureContentScripts(tabs[0].id);
-              chrome.tabs.sendMessage(tabs[0].id, {
-                type: "PLAYER_SHOW_STEP",
-                step: nextStep,
-                stepIndex: playbackState.stepIndex,
-                totalSteps: playbackState.steps.length,
-              });
-            }
+      if (senderTabId) {
+        chrome.tabs.get(senderTabId, async (tab) => {
+          if (chrome.runtime.lastError || !tab) return;
+          const currentUrl = tab.url;
+          if (
+            nextStep.url &&
+            new URL(currentUrl).pathname !== new URL(nextStep.url).pathname
+          ) {
+            // Wait for navigation triggered by the user's click
+            // The content script on the new page will request the step
+          } else {
+            await ensureContentScripts(senderTabId);
+            chrome.tabs.sendMessage(senderTabId, {
+              type: "PLAYER_SHOW_STEP",
+              step: nextStep,
+              stepIndex: playbackState.stepIndex,
+              totalSteps: playbackState.steps.length,
+            });
           }
-        }
-      );
+        });
+      }
       sendResponse({ ok: true, complete: false });
       break;
     }
@@ -263,6 +259,32 @@ chrome.webNavigation.onCompleted.addListener(async (details) => {
     await ensureContentScripts(details.tabId);
     // Small delay for SPA content to settle
     setTimeout(() => {
+      if (!playbackState) return;
+      const newUrl = details.url;
+
+      // Auto-advance past steps whose URL doesn't match the new page.
+      // This handles navigation clicks where the page unloads before
+      // the completion listener can fire.
+      while (playbackState.stepIndex < playbackState.steps.length) {
+        const s = playbackState.steps[playbackState.stepIndex];
+        try {
+          if (s.url && new URL(s.url).pathname !== new URL(newUrl).pathname) {
+            playbackState.stepIndex++;
+          } else {
+            break;
+          }
+        } catch {
+          break;
+        }
+      }
+
+      if (playbackState.stepIndex >= playbackState.steps.length) {
+        playing = false;
+        chrome.tabs.sendMessage(details.tabId, { type: "PLAYER_COMPLETE" });
+        playbackState = null;
+        return;
+      }
+
       const step = playbackState.steps[playbackState.stepIndex];
       chrome.tabs.sendMessage(details.tabId, {
         type: "PLAYER_SHOW_STEP",
