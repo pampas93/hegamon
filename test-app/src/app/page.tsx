@@ -32,10 +32,6 @@ function Sidebar() {
     { name: "Home", icon: "🏠", active: true },
     { name: "Trending", icon: "🔥", active: false },
     { name: "Subscriptions", icon: "📺", active: false },
-    { name: "Library", icon: "📚", active: false },
-    { name: "History", icon: "⏱", active: false },
-    { name: "Watch Later", icon: "⏰", active: false },
-    { name: "Liked Videos", icon: "👍", active: false },
   ];
 
   return (
@@ -57,7 +53,7 @@ function Sidebar() {
       <p className="px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
         Subscriptions
       </p>
-      {["TechVault", "CodeStream", "DesignDaily", "GameZone", "MusicMix"].map(
+      {["TechVault", "CodeStream"].map(
         (name) => (
           <button
             key={name}
@@ -576,9 +572,217 @@ function CommentSection() {
   );
 }
 
+function ChannelStudio() {
+  const [monetization, setMonetization] = useState("standard");
+
+  return (
+    <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-8">
+      <h2 className="text-lg font-semibold text-white">Channel Studio</h2>
+
+      <div>
+        <h3 className="text-sm font-semibold text-gray-200 mb-3">Channel Branding</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Channel Name</label>
+            <input
+              type="text"
+              defaultValue="TechVault Official"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Channel Handle</label>
+            <input
+              type="text"
+              defaultValue="@techvault"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Channel Description</label>
+            <textarea
+              rows={3}
+              defaultValue="We build cool stuff and teach you how. New videos every Tuesday and Friday."
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 resize-none"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Contact Email</label>
+            <input
+              type="email"
+              defaultValue="business@techvault.io"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Website</label>
+            <input
+              type="url"
+              placeholder="https://yourwebsite.com"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <hr className="border-gray-800" />
+
+      <div>
+        <h3 className="text-sm font-semibold text-gray-200 mb-3">Monetization</h3>
+        <div className="space-y-3">
+          {[
+            { value: "standard", label: "Standard Ads", desc: "Display and video ads on your content" },
+            { value: "premium", label: "Premium Revenue", desc: "Revenue from Premium subscribers watching your content" },
+            { value: "memberships", label: "Channel Memberships", desc: "Monthly memberships with exclusive perks" },
+          ].map((opt) => (
+            <label key={opt.value} className="flex items-start gap-3 p-3 bg-gray-800 rounded-lg cursor-pointer hover:bg-gray-750">
+              <input
+                type="radio"
+                name="monetization"
+                value={opt.value}
+                checked={monetization === opt.value}
+                onChange={(e) => setMonetization(e.target.value)}
+                className="w-4 h-4 accent-blue-600 mt-0.5"
+              />
+              <div>
+                <p className="text-sm text-white font-medium">{opt.label}</p>
+                <p className="text-xs text-gray-400">{opt.desc}</p>
+              </div>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <hr className="border-gray-800" />
+
+      <div>
+        <h3 className="text-sm font-semibold text-gray-200 mb-3">Content Defaults</h3>
+        <div className="space-y-3">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" defaultChecked className="w-4 h-4 accent-blue-600 rounded" />
+            <span className="text-sm text-gray-300">Auto-publish after processing</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" defaultChecked className="w-4 h-4 accent-blue-600 rounded" />
+            <span className="text-sm text-gray-300">Generate automatic captions</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" className="w-4 h-4 accent-blue-600 rounded" />
+            <span className="text-sm text-gray-300">Allow automatic translations</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" defaultChecked className="w-4 h-4 accent-blue-600 rounded" />
+            <span className="text-sm text-gray-300">Show in search results</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" className="w-4 h-4 accent-blue-600 rounded" />
+            <span className="text-sm text-gray-300">Restrict to specific regions</span>
+          </label>
+        </div>
+
+        <div className="mt-4 space-y-4">
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Default Category</label>
+            <select className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option>Science & Technology</option>
+              <option>Education</option>
+              <option>Entertainment</option>
+              <option>Gaming</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Default Tags</label>
+            <input
+              type="text"
+              defaultValue="tech, programming, tutorial"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <hr className="border-gray-800" />
+
+      <div>
+        <h3 className="text-sm font-semibold text-gray-200 mb-3">Community</h3>
+        <div className="space-y-3">
+          <Toggle label="Enable community posts" defaultChecked />
+          <Toggle label="Allow polls in community" defaultChecked />
+          <Toggle label="Moderate comments before publishing" />
+          <Toggle label="Hold potentially inappropriate comments" defaultChecked />
+          <Toggle label="Allow links in comments" defaultChecked />
+          <Toggle label="Show subscriber count publicly" defaultChecked />
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-sm text-gray-300 mb-1">Blocked Words</label>
+          <textarea
+            rows={2}
+            placeholder="Enter words separated by commas..."
+            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 resize-none"
+          />
+        </div>
+      </div>
+
+      <hr className="border-gray-800" />
+
+      <div>
+        <h3 className="text-sm font-semibold text-gray-200 mb-3">Advanced</h3>
+        <div className="space-y-3">
+          <Toggle label="Enable live streaming" defaultChecked />
+          <Toggle label="Enable Super Chat & Super Stickers" defaultChecked />
+          <Toggle label="Enable merchandise shelf" />
+          <Toggle label="Enable end screens" defaultChecked />
+          <Toggle label="Enable info cards" defaultChecked />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Max Upload Size</label>
+            <select className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option>256 GB</option>
+              <option>128 GB</option>
+              <option>64 GB</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-gray-300 mb-1">Default Resolution</label>
+            <select className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option>4K (2160p)</option>
+              <option>1080p</option>
+              <option>720p</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-sm text-gray-300 mb-2">Content Rating</label>
+          <div className="space-y-2">
+            {["All Ages", "Teen (13+)", "Mature (18+)"].map((rating) => (
+              <label key={rating} className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="rating" defaultChecked={rating === "All Ages"} className="w-4 h-4 accent-blue-600" />
+                <span className="text-sm text-gray-300">{rating}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-3 pt-2">
+        <button className="px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+          Save All Settings
+        </button>
+        <button className="px-5 py-2 bg-gray-700 text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-600 transition-colors">
+          Reset to Defaults
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function FilterBar() {
   const [activeFilter, setActiveFilter] = useState("All");
-  const filters = ["All", "Live", "Music", "Gaming", "News", "Coding", "Podcasts", "Design", "Cooking", "Travel", "Fitness", "Recently uploaded"];
+  const filters = ["All", "Live", "Music", "Gaming"];
 
   return (
     <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
@@ -647,6 +851,10 @@ export default function Home() {
           </div>
 
           <CommentSection />
+
+          <div className="mt-8">
+            <ChannelStudio />
+          </div>
         </main>
       </div>
     </div>
