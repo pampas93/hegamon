@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 function Toggle({
   label,
@@ -839,6 +840,12 @@ export default function Home() {
             >
               Upload Video
             </button>
+            <Link
+              href="/live-stream"
+              className="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition-colors"
+            >
+              Go Live
+            </Link>
           </div>
 
           {showSettings && <div className="mb-6"><SettingsPanel /></div>}
