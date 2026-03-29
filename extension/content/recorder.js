@@ -199,44 +199,29 @@
     if (!active) return;
     if (e.target.closest(".hegemon-overlay")) return;
 
-    // Only record meaningful keypresses (Enter, Tab, Escape, or when in an input)
+    // Skip all keypresses inside text inputs — the click on the
+    // input is enough. The guide should point users to the field,
+    // not dictate what to type.
     const isInput =
       e.target.tagName === "INPUT" ||
       e.target.tagName === "TEXTAREA" ||
       e.target.isContentEditable;
-    const isSpecialKey = ["Enter", "Tab", "Escape", "Backspace", "Delete"].includes(e.key);
+    if (isInput) return;
 
-    if (!isInput && !isSpecialKey) return;
+    // Only record navigation-level keypresses outside inputs
+    const isSpecialKey = ["Enter", "Tab", "Escape"].includes(e.key);
+    if (!isSpecialKey) return;
 
     const step = {
       url: window.location.href,
       urlPattern: window.location.origin + window.location.pathname,
       actionType: "keypress",
       element: getElementMeta(e.target),
-      value: isInput ? e.target.value : null,
+      value: null,
       keyPressed: e.key,
     };
 
     chrome.runtime.sendMessage({ type: "RECORD_STEP", step });
-  }
-
-  function onInputCapture(e) {
-    if (!active) return;
-    if (e.target.closest(".hegemon-overlay")) return;
-
-    // Debounce: only record after the user pauses typing
-    clearTimeout(e.target.__hegemonInputTimer);
-    e.target.__hegemonInputTimer = setTimeout(() => {
-      const step = {
-        url: window.location.href,
-        urlPattern: window.location.origin + window.location.pathname,
-        actionType: "input",
-        element: getElementMeta(e.target),
-        value: e.target.value,
-        keyPressed: null,
-      };
-      chrome.runtime.sendMessage({ type: "RECORD_STEP", step });
-    }, 500);
   }
 
   // ── Visual feedback ──
@@ -271,7 +256,6 @@
     active = true;
     document.addEventListener("click", onClickCapture, true);
     document.addEventListener("keydown", onKeydownCapture, true);
-    document.addEventListener("input", onInputCapture, true);
     showRecordingBadge();
   }
 
@@ -279,7 +263,6 @@
     active = false;
     document.removeEventListener("click", onClickCapture, true);
     document.removeEventListener("keydown", onKeydownCapture, true);
-    document.removeEventListener("input", onInputCapture, true);
     removeRecordingBadge();
   }
 
