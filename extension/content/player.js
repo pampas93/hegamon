@@ -10,6 +10,8 @@
   let observer = null;
   let retryTimer = null;
   let repositionRAF = null;
+  let activeStepIndex = -1;   // prevents duplicate showStep for the same step
+  let stepCompleting = false;  // prevents double STEP_COMPLETED from duplicate listeners
 
   // ── Element finding (multi-strategy with scoring) ──
 
@@ -396,9 +398,21 @@
     });
   }
 
+  // Check if an element is a keyboard-input field
+  function isKeyboardInput(meta) {
+    if (!meta) return false;
+    const textTypes = ["text", "email", "url", "search", "password", "tel", "number", "date", "time", "datetime-local", "month", "week", "color"];
+    if (meta.tagName === "input" && (!meta.type || textTypes.includes(meta.type))) return true;
+    if (meta.tagName === "textarea") return true;
+    return false;
+  }
+
   function renderTooltip(el, step, stepIndex, totalSteps) {
     removeOverlay();
     currentEl = el;
+
+    const meta = step.element || {};
+    const inputStep = isKeyboardInput(meta);
 
     // Highlight ring
     highlightEl = document.createElement("div");
@@ -411,22 +425,34 @@
 
     const label = getElementLabel(step);
     let actionLabel;
-    if (step.actionType === "click") {
+    if (step.actionType === "click" && inputStep) {
+      actionLabel = label ? `Type in "${label}"` : "Type in this field";
+    } else if (step.actionType === "click") {
       actionLabel = label ? `Click on "${label}"` : "Click here";
-    } else if (step.actionType === "input") {
-      actionLabel = `Type: "${step.value || "..."}"`;
     } else if (step.actionType === "keypress") {
       actionLabel = `Press ${step.keyPressed}`;
     } else {
       actionLabel = "Do this action";
     }
 
+    // For keyboard-input steps, show a "Done" button so the user can
+    // click the field, type, and then explicitly advance when ready.
+    const footerHtml = inputStep
+      ? `
+        <button class="hegemon-done-btn" id="hegemon-done-step">Done &check;</button>
+        <button class="hegemon-skip-btn" id="hegemon-skip-step">Skip &rarr;</button>
+        <button class="hegemon-stop-btn" id="hegemon-stop-guide">&times; Stop</button>
+      `
+      : `
+        <button class="hegemon-skip-btn" id="hegemon-skip-step">Skip &rarr;</button>
+        <button class="hegemon-stop-btn" id="hegemon-stop-guide">&times; Stop</button>
+      `;
+
     tooltipEl.innerHTML = `
       <div class="hegemon-tooltip-header">Step ${stepIndex + 1} of ${totalSteps}</div>
       <div class="hegemon-tooltip-body">${actionLabel}</div>
       <div class="hegemon-tooltip-footer">
-        <button class="hegemon-skip-btn" id="hegemon-skip-step">Skip &rarr;</button>
-        <button class="hegemon-stop-btn" id="hegemon-stop-guide">&times; Stop</button>
+        ${footerHtml}
       </div>
     `;
     document.body.appendChild(tooltipEl);
@@ -442,6 +468,15 @@
     // Keep position in sync on scroll/resize
     window.addEventListener("scroll", onScrollReposition, true);
     window.addEventListener("resize", onScrollReposition);
+
+    // Done button (for input steps)
+    const doneBtn = document.getElementById("hegemon-done-step");
+    if (doneBtn) {
+      doneBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        completeStep();
+      });
+    }
 
     // Skip button
     document.getElementById("hegemon-skip-step").addEventListener("click", (e) => {
@@ -470,28 +505,31 @@
 
   // ── Step completion detection ──
   function completeStep() {
+    if (stepCompleting) return; // prevent double-fire from duplicate listeners
+    stepCompleting = true;
     removeOverlay();
     currentStep = null;
     chrome.runtime.sendMessage({ type: "STEP_COMPLETED" });
   }
 
   function attachCompletionListener(el, step) {
+    const meta = step.element || {};
+
+    if (step.actionType === "click" && isKeyboardInput(meta)) {
+      // For keyboard-input fields, do NOT auto-complete on click.
+      // The user clicks the field to focus it, types their value,
+      // then clicks "Done" in the tooltip to advance.
+      // (The "Done" button handler is set up in renderTooltip.)
+      return;
+    }
+
     if (step.actionType === "click") {
       const handler = (e) => {
         if (e.target.closest(".hegemon-overlay")) return;
         el.removeEventListener("click", handler, true);
-        // Small delay so the page can react to the click
         setTimeout(completeStep, 300);
       };
       el.addEventListener("click", handler, true);
-    } else if (step.actionType === "input") {
-      const handler = () => {
-        if (el.value && step.value && el.value.length >= step.value.length) {
-          el.removeEventListener("input", handler);
-          setTimeout(completeStep, 500);
-        }
-      };
-      el.addEventListener("input", handler);
     } else if (step.actionType === "keypress") {
       const handler = (e) => {
         if (e.key === step.keyPressed) {
@@ -505,8 +543,17 @@
 
   // ── Show a step ──
   async function showStep(step, stepIndex, totalSteps) {
+    // Prevent duplicate showStep for the same step index
+    // (can happen when both STEP_COMPLETED and webNavigation.onCompleted fire)
+    if (stepIndex === activeStepIndex) return;
+    activeStepIndex = stepIndex;
+    stepCompleting = false; // reset for the new step
+
     currentStep = step;
     const el = await waitForElement(step.element);
+
+    // Check if a newer step was requested while we were waiting
+    if (activeStepIndex !== stepIndex) return;
     if (!el) {
       // Could not find element — show an error tooltip
       removeOverlay();

@@ -78,15 +78,13 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
   await appPage.waitForTimeout(2000);
   await screenshot(appPage, "02-rec-low-latency");
 
-  // Step 3: Blocked words input
+  // Step 3: Click on blocked words input (typing is no longer recorded)
   const blockedWordsInput = appPage.locator(
     'input[placeholder="Enter words separated by commas..."]'
   );
   await blockedWordsInput.scrollIntoViewIfNeeded();
   await appPage.waitForTimeout(500);
   await blockedWordsInput.click();
-  await appPage.waitForTimeout(300);
-  await appPage.keyboard.type("None", { delay: 50 });
   await appPage.waitForTimeout(2000);
   await screenshot(appPage, "03-rec-blocked-words");
 
@@ -192,9 +190,16 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
 
     await screenshot(appPage, `play-${String(i + 7).padStart(2, "0")}-${header.replace(/\s+/g, "-").toLowerCase()}`);
 
-    // Click Skip to advance
+    // Pause so you can see the tooltip
+    await appPage.waitForTimeout(2000);
+
+    // Click Done (for input steps) or Skip to advance
+    const doneBtn = appPage.locator("#hegemon-done-step");
     const skipBtn = appPage.locator("#hegemon-skip-step");
-    if (await skipBtn.isVisible()) {
+    if (await doneBtn.isVisible()) {
+      await doneBtn.click();
+      await appPage.waitForTimeout(1500);
+    } else if (await skipBtn.isVisible()) {
       await skipBtn.click();
       await appPage.waitForTimeout(1500);
     } else {
@@ -207,7 +212,7 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
   console.log("All tooltip bodies:", allBodies);
 
   expect(allBodies.some((b) => b.includes("low latency") || b.includes("reduced delay"))).toBe(true);
-  expect(allBodies.some((b) => b.includes("none") || b.includes("blocked") || b.includes("enter words"))).toBe(true);
+  expect(allBodies.some((b) => b.includes("enter words") || b.includes("blocked") || b.includes("type in"))).toBe(true);
   expect(allBodies.some((b) => b.includes("go live now"))).toBe(true);
 
   console.log(`Verified ${seenSteps.length} tooltip steps on /live-stream`);

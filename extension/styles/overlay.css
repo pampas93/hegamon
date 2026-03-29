@@ -119,6 +119,7 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.hegemon-done-btn,
 .hegemon-skip-btn,
 .hegemon-stop-btn {
   font-family: inherit;
@@ -129,6 +130,14 @@
   padding: 5px 12px;
   cursor: pointer;
   transition: background 0.15s;
+}
+
+.hegemon-done-btn {
+  background: #00b894;
+  color: white;
+}
+.hegemon-done-btn:hover {
+  background: #00a381;
 }
 
 .hegemon-skip-btn {
