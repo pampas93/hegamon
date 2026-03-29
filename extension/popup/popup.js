@@ -38,7 +38,8 @@ btnRecord.addEventListener("click", async () => {
   } else {
     await sendMessage({ type: "STOP_RECORDING" });
     setRecordingUI(false);
-    showSaveDialog();
+    await sendMessage({ type: "OPEN_STEP_EDITOR" });
+    window.close(); // close popup; sidebar is now visible on the page
   }
 });
 

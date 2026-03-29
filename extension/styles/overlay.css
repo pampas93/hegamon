@@ -161,6 +161,14 @@
   background: #e17055;
 }
 
+.hegemon-tooltip-desc {
+  padding: 0 14px 8px;
+  font-size: 12px;
+  color: #a0a0b8;
+  line-height: 1.4;
+  font-style: italic;
+}
+
 /* ── Complete banner ── */
 .hegemon-complete-banner {
   position: fixed;
@@ -185,4 +193,331 @@
 @keyframes hegemon-banner-in {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ── Step Editor Sidebar ── */
+.hegemon-editor-sidebar {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  right: 0;
+  top: 0;
+  width: 380px;
+  height: 100vh;
+  z-index: 2147483647;
+  background: #0f0f1a;
+  color: #e8e8e8;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.4);
+  animation: hegemon-sidebar-in 0.25s ease-out;
+}
+
+@keyframes hegemon-sidebar-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.hegemon-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.hegemon-editor-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  flex: 1;
+}
+
+.hegemon-editor-step-count {
+  font-size: 11px;
+  color: #888;
+  font-weight: 500;
+}
+
+.hegemon-editor-close-btn {
+  all: unset;
+  cursor: pointer;
+  font-size: 18px;
+  color: #666;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+.hegemon-editor-close-btn:hover {
+  color: #ff4757;
+  background: rgba(255, 71, 87, 0.1);
+}
+
+/* Steps list */
+.hegemon-editor-steps-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hegemon-editor-empty {
+  text-align: center;
+  color: #555;
+  font-size: 13px;
+  padding: 32px 0;
+}
+
+/* Step item */
+.hegemon-editor-step-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: background 0.15s;
+}
+.hegemon-editor-step-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hegemon-step-item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hegemon-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #6c5ce7;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.hegemon-step-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e8e8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Delete button */
+.hegemon-step-delete-btn {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  color: #555;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+.hegemon-step-delete-btn:hover {
+  color: #ff4757;
+  background: rgba(255, 71, 87, 0.1);
+}
+
+/* Description row */
+.hegemon-step-desc-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding-left: 30px;
+}
+
+.hegemon-step-desc-text {
+  font-size: 12px;
+  color: #a0a0b8;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hegemon-step-desc-empty {
+  font-size: 12px;
+  color: #444;
+  font-style: italic;
+  flex: 1;
+}
+
+.hegemon-step-edit-btn {
+  all: unset;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+.hegemon-step-edit-btn:hover {
+  color: #6c5ce7;
+}
+
+/* Inline edit */
+.hegemon-step-desc-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding-left: 30px;
+}
+
+.hegemon-step-desc-input {
+  all: unset;
+  flex: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #e8e8e8;
+  font-family: inherit;
+}
+.hegemon-step-desc-input:focus {
+  border-color: #6c5ce7;
+}
+
+.hegemon-step-desc-save,
+.hegemon-step-desc-cancel {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+.hegemon-step-desc-save {
+  color: #55efc4;
+}
+.hegemon-step-desc-save:hover {
+  background: rgba(85, 239, 196, 0.1);
+}
+.hegemon-step-desc-cancel {
+  color: #888;
+}
+.hegemon-step-desc-cancel:hover {
+  color: #ff4757;
+  background: rgba(255, 71, 87, 0.1);
+}
+
+/* Delete confirmation */
+.hegemon-step-delete-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: rgba(255, 71, 87, 0.08);
+  border-radius: 6px;
+  font-size: 12px;
+  color: #ff6b7a;
+}
+
+.hegemon-step-delete-confirm span {
+  flex: 1;
+  font-weight: 500;
+}
+
+.hegemon-step-delete-ok,
+.hegemon-step-delete-no {
+  all: unset;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+.hegemon-step-delete-ok {
+  background: #ff4757;
+  color: #fff;
+}
+.hegemon-step-delete-ok:hover {
+  background: #e0343f;
+}
+.hegemon-step-delete-no {
+  background: rgba(255, 255, 255, 0.08);
+  color: #aaa;
+}
+.hegemon-step-delete-no:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Footer */
+.hegemon-editor-footer {
+  padding: 14px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.hegemon-editor-name-input {
+  all: unset;
+  display: block;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #e8e8e8;
+  font-family: inherit;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+}
+.hegemon-editor-name-input:focus {
+  border-color: #6c5ce7;
+}
+.hegemon-editor-name-input::placeholder {
+  color: #555;
+}
+
+.hegemon-editor-footer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hegemon-editor-save-btn,
+.hegemon-editor-discard-btn {
+  all: unset;
+  cursor: pointer;
+  flex: 1;
+  text-align: center;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 0;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.hegemon-editor-save-btn {
+  background: #6c5ce7;
+  color: white;
+}
+.hegemon-editor-save-btn:hover {
+  background: #5a4bd1;
+}
+
+.hegemon-editor-discard-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: #aaa;
+}
+.hegemon-editor-discard-btn:hover {
+  background: rgba(255, 71, 87, 0.15);
+  color: #ff4757;
 }

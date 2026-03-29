@@ -30,7 +30,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/recorder.js", "content/player.js"],
+      "js": ["content/recorder.js", "content/player.js", "content/step-editor.js"],
       "css": ["styles/overlay.css"],
       "run_at": "document_idle"
     }

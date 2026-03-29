@@ -448,9 +448,15 @@
         <button class="hegemon-stop-btn" id="hegemon-stop-guide">&times; Stop</button>
       `;
 
+    // Show user-authored description if present
+    const descHtml = step.description
+      ? `<div class="hegemon-tooltip-desc">${step.description.replace(/</g, "&lt;")}</div>`
+      : "";
+
     tooltipEl.innerHTML = `
       <div class="hegemon-tooltip-header">Step ${stepIndex + 1} of ${totalSteps}</div>
       <div class="hegemon-tooltip-body">${actionLabel}</div>
+      ${descHtml}
       <div class="hegemon-tooltip-footer">
         ${footerHtml}
       </div>

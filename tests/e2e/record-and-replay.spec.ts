@@ -96,22 +96,47 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
   await appPage.waitForTimeout(2000);
   await screenshot(appPage, "04-rec-go-live-now");
 
-  // Stop recording and save
-  let totalSteps = 0;
-  await withPopup(ext, async (popup) => {
+  // Stop recording — this opens the step editor sidebar on the page
+  {
+    const popup = await ext.openPopup();
+    // Override window.close so the popup tab survives (sidebar opens on active tab)
+    await popup.evaluate(() => { window.close = () => {}; });
     await popup.click("#btn-record");
-    await popup.waitForSelector("#save-section:not(.hidden)", { timeout: 5000 });
-    await popup.fill("#guide-name", "Go Live Flow");
-    await popup.click("#btn-save");
-    await popup.waitForSelector(".guide-card", { timeout: 5000 });
+    await popup.close();
+  }
 
-    const meta = await popup.locator(".guide-card .guide-meta").first().textContent();
-    const match = meta?.match(/(\d+) steps/);
-    totalSteps = match ? parseInt(match[1]) : 0;
-  });
+  // Wait for the step editor sidebar to appear on the app page
+  const sidebar = appPage.locator(".hegemon-editor-sidebar");
+  await sidebar.waitFor({ state: "visible", timeout: 10_000 });
+  await appPage.waitForTimeout(1000);
+  await screenshot(appPage, "05-editor-sidebar");
 
-  console.log(`Recorded ${totalSteps} steps`);
-  await screenshot(appPage, "05-recording-saved");
+  // Count recorded steps
+  let totalSteps = await appPage.locator(".hegemon-editor-step-item").count();
+  console.log(`Recorded ${totalSteps} steps (shown in sidebar)`);
+
+  // ── Test: edit a step description ──
+  // Click the edit button on step 3 (blocked words)
+  const step3EditBtn = appPage.locator('.hegemon-step-edit-btn[data-index="2"]');
+  if (await step3EditBtn.isVisible()) {
+    await step3EditBtn.click();
+    const descInput = appPage.locator('.hegemon-step-desc-input[data-index="2"]');
+    await descInput.fill("Enter blocked words for chat moderation");
+    await appPage.locator('.hegemon-step-desc-save[data-index="2"]').click();
+    await appPage.waitForTimeout(500);
+    console.log("  Edited step 3 description");
+  }
+  await screenshot(appPage, "06-editor-description-edited");
+
+  // ── Save the guide via the sidebar ──
+  const nameInput = appPage.locator(".hegemon-editor-name-input");
+  await nameInput.fill("Go Live Flow");
+  await appPage.locator(".hegemon-editor-save-btn").click();
+
+  // Sidebar should close after saving
+  await sidebar.waitFor({ state: "hidden", timeout: 5000 });
+  console.log("  Guide saved via sidebar");
+  await screenshot(appPage, "07-guide-saved");
 
   // ────────────────────────────────────────────
   // PHASE 2: PLAYBACK & VERIFICATION
@@ -149,7 +174,7 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
     await tooltip.waitFor({ state: "visible", timeout: 15_000 });
     const body = await tooltip.locator(".hegemon-tooltip-body").textContent();
     console.log(`  Step 1: ${body}`);
-    await screenshot(appPage, "06-play-step1");
+    await screenshot(appPage, "08-play-step1");
 
     // Click the actual "Go Live" link to navigate
     await appPage.locator('a:has-text("Go Live")').click();
@@ -185,8 +210,10 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
 
     const header = (await tooltip.locator(".hegemon-tooltip-header").textContent()) || "";
     const body = (await tooltip.locator(".hegemon-tooltip-body").textContent()) || "";
-    seenSteps.push({ header, body });
-    console.log(`  ${header}: ${body}`);
+    const descEl = tooltip.locator(".hegemon-tooltip-desc");
+    const desc = (await descEl.isVisible()) ? (await descEl.textContent()) || "" : "";
+    seenSteps.push({ header, body, desc });
+    console.log(`  ${header}: ${body}${desc ? ` [${desc}]` : ""}`);
 
     await screenshot(appPage, `play-${String(i + 7).padStart(2, "0")}-${header.replace(/\s+/g, "-").toLowerCase()}`);
 
@@ -214,6 +241,11 @@ test("Record a Go-Live flow and replay it with correct tooltips", async () => {
   expect(allBodies.some((b) => b.includes("low latency") || b.includes("reduced delay"))).toBe(true);
   expect(allBodies.some((b) => b.includes("enter words") || b.includes("blocked") || b.includes("type in"))).toBe(true);
   expect(allBodies.some((b) => b.includes("go live now"))).toBe(true);
+
+  // Verify the edited description appeared during playback
+  const allDescs = seenSteps.map((s) => (s as any).desc?.toLowerCase() || "");
+  expect(allDescs.some((d) => d.includes("blocked words for chat moderation"))).toBe(true);
+  console.log("  Description verified in playback tooltip");
 
   console.log(`Verified ${seenSteps.length} tooltip steps on /live-stream`);
 });

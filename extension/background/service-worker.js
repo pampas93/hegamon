@@ -3,6 +3,7 @@ let recording = false;
 let playing = false;
 let currentSteps = [];
 let playbackState = null; // { guideId, stepIndex, steps }
+let recordingTabId = null; // the tab being recorded
 
 // ── Helpers ──
 function generateId() {
@@ -33,7 +34,7 @@ async function ensureContentScripts(tabId) {
       });
       await chrome.scripting.executeScript({
         target: { tabId },
-        files: ["content/recorder.js", "content/player.js"],
+        files: ["content/recorder.js", "content/player.js", "content/step-editor.js"],
       });
     } catch (e) {
       console.warn("Could not inject content scripts:", e);
@@ -51,6 +52,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Tell the active tab to start capturing
       chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
         if (tabs[0]) {
+          recordingTabId = tabs[0].id;
           await ensureContentScripts(tabs[0].id);
           chrome.tabs.sendMessage(tabs[0].id, { type: "RECORDER_START" });
         }
@@ -75,6 +77,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "RECORD_STEP": {
       if (!recording) return;
+      // Track which tab is being recorded
+      if (sender.tab?.id) recordingTabId = sender.tab.id;
       const step = {
         ...msg.step,
         stepNumber: currentSteps.length + 1,
@@ -232,6 +236,53 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         saveGuides(filtered).then(() => sendResponse({ ok: true }));
       });
       return true;
+    }
+
+    case "OPEN_STEP_EDITOR": {
+      // Send the editor to the tab that was recorded, not the active tab
+      // (which might be the popup).
+      const targetTabId = recordingTabId;
+      if (targetTabId) {
+        ensureContentScripts(targetTabId).then(() => {
+          chrome.tabs.sendMessage(targetTabId, {
+            type: "EDITOR_OPEN",
+            steps: currentSteps,
+          });
+          sendResponse({ ok: true });
+        });
+      } else {
+        sendResponse({ ok: false, error: "No recording tab" });
+      }
+      return true;
+    }
+
+    case "SAVE_GUIDE_FROM_EDITOR": {
+      const guide = {
+        id: generateId(),
+        name: msg.name,
+        createdAt: new Date().toISOString(),
+        steps: msg.steps,
+      };
+      getGuides().then((guides) => {
+        guides.push(guide);
+        saveGuides(guides).then(() => {
+          currentSteps = [];
+          if (sender.tab?.id) {
+            chrome.tabs.sendMessage(sender.tab.id, { type: "EDITOR_CLOSE" });
+          }
+          sendResponse({ ok: true, guide });
+        });
+      });
+      return true;
+    }
+
+    case "DISCARD_RECORDING": {
+      currentSteps = [];
+      if (sender.tab?.id) {
+        chrome.tabs.sendMessage(sender.tab.id, { type: "EDITOR_CLOSE" });
+      }
+      sendResponse({ ok: true });
+      break;
     }
 
     case "GET_RECORDING_STATE": {
