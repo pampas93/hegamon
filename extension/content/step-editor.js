@@ -60,6 +60,10 @@
     const listEl = sidebarEl.querySelector(".hegemon-editor-steps-list");
     if (!listEl) return;
 
+    // Update step count in header
+    const countEl = sidebarEl.querySelector(".hegemon-editor-step-count");
+    if (countEl) countEl.textContent = `${editingSteps.length} steps`;
+
     if (editingSteps.length === 0) {
       listEl.innerHTML = '<div class="hegemon-editor-empty">No steps recorded.</div>';
       return;
