@@ -1,8 +1,24 @@
 node_modules/
 test-app/node_modules/
 test-app/.next/
+
+# Test artifacts
 tests/screenshots/*.png
 tests/.tmp-profile-*
 test-results/
 playwright-report/
+
+# Skills/agents (installed locally)
 .agents/
+skills-lock.json
+
+# Editor/OS
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
